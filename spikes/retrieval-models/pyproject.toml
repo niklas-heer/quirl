@@ -10,3 +10,5 @@ dependencies = [
 
 [tool.uv]
 exclude-newer = "2026-11-09T00:00:00Z"
+# filelock 4.3.0 is the first release with the 2026-11 security fixes.
+exclude-newer-package = { filelock = "2026-11-24T00:00:00Z" }
