@@ -1139,11 +1139,11 @@ Options:
 - `id` — The `id` argument
 - `--format` — Choose stable text or JSON output
 
-## `quirl run <file|-> [--lang lua|quirl|bash|zsh] [arguments...]`
+## `quirl run <file|-> [--lang lua|quirl|bash|zsh] [--timeout seconds] [arguments...]`
 
 Run a script through its explicit language engine
 
-Reads at most 4 MiB from an admitted regular file, or bounded standard input. Selects a language by explicit flag, shebang, or extension; Lua uses the restricted VM, `.qrl` uses native executors, and `.quirl` plus `.🌀` are accepted native aliases. Bash/Zsh use reference interpreters with startup files disabled and structured capture.
+Reads at most 4 MiB from an admitted regular file, or bounded standard input. Selects a language by explicit flag, shebang, or extension; Lua uses the restricted VM, `.qrl` uses native executors, and `.quirl` plus `.🌀` are accepted native aliases. Bash/Zsh use reference interpreters with startup files disabled and structured capture. A run has no deadline unless `--timeout` sets one; SIGINT cancels it, and the Lua VM keeps its own sandbox budgets.
 
 - Input: `Nothing`
 - Output: `Bytes`
@@ -1154,6 +1154,7 @@ Options:
 - `arguments` — The `arguments` argument
 - `file|-` — One of `file` or `-`
 - `--lang` — Select the language explicitly, including for stdin
+- `--timeout` — Stop the script after this many seconds
 
 ## `quirl sdk [--format text|json|markdown]`
 

@@ -35,6 +35,7 @@
     "0042-rust-1.99-compatibility",
     "0043-run-posix-control-flow-functions-and-aliases-natively",
     "0044-start-process-group-anchors-with-a-trusted-fast-shell",
-    "0045-import-unexported-variables-from-posix-islands"
+    "0045-import-unexported-variables-from-posix-islands",
+    "0046-user-run-scripts-have-no-default-deadline"
   ]
 }

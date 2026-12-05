@@ -706,16 +706,24 @@ impl Catalog {
                 ),
                 command(
                     "quirl run",
-                    "quirl run <file|-> [--lang lua|quirl|bash|zsh] [arguments...]",
+                    "quirl run <file|-> [--lang lua|quirl|bash|zsh] [--timeout seconds] [arguments...]",
                     "Run a script through its explicit language engine",
-                    "Reads at most 4 MiB from an admitted regular file, or bounded standard input. Selects a language by explicit flag, shebang, or extension; Lua uses the restricted VM, `.qrl` uses native executors, and `.quirl` plus `.🌀` are accepted native aliases. Bash/Zsh use reference interpreters with startup files disabled and structured capture.",
-                    vec![option(
-                        &["--lang"],
-                        Some("lua|quirl|bash|zsh"),
-                        "Select the language explicitly, including for stdin",
-                    )],
+                    "Reads at most 4 MiB from an admitted regular file, or bounded standard input. Selects a language by explicit flag, shebang, or extension; Lua uses the restricted VM, `.qrl` uses native executors, and `.quirl` plus `.🌀` are accepted native aliases. Bash/Zsh use reference interpreters with startup files disabled and structured capture. A run has no deadline unless `--timeout` sets one; SIGINT cancels it, and the Lua VM keeps its own sandbox budgets.",
+                    vec![
+                        option(
+                            &["--lang"],
+                            Some("lua|quirl|bash|zsh"),
+                            "Select the language explicitly, including for stdin",
+                        ),
+                        option(
+                            &["--timeout"],
+                            Some("seconds"),
+                            "Stop the script after this many seconds",
+                        ),
+                    ],
                     &[
                         "quirl run scripts/deploy.lua -- staging",
+                        "quirl run --timeout 600 scripts/backup.sh",
                         "quirl run --lang lua -",
                         "quirl run --lang bash legacy.sh",
                         "quirl run --lang zsh release.zsh",

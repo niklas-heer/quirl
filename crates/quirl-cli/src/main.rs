@@ -55,11 +55,12 @@ use plugin::PluginCommand;
 use quirl_catalog::{Catalog, Effect as CatalogEffect};
 use quirl_contract::{CommandPlanner, CommandPlanningRequest, CommandProposal};
 use quirl_core::{
-    CommandOutcome, ErrorCode, ExecutionCancellation, ExecutionCleanupState, ExecutionEffect,
-    ExecutionEffects, ExecutionInput, ExecutionMode, ExecutionOutcome, ExecutionOutput,
-    ExecutionOutputTarget, ExecutionRequest, ExecutionSource, ExecutionStatus, ExtensionAction,
-    ExtensionEventData, OutputStream, ProcessRequest, ShellError, StructuredValue,
-    escape_json_terminal_controls, escape_terminal_controls, reject_terminal_controls,
+    CommandOutcome, EXECUTION_OPERATOR_DEADLINE_MAX, ErrorCode, ExecutionCancellation,
+    ExecutionCleanupState, ExecutionEffect, ExecutionEffects, ExecutionInput, ExecutionMode,
+    ExecutionOutcome, ExecutionOutput, ExecutionOutputTarget, ExecutionRequest, ExecutionSource,
+    ExecutionStatus, ExtensionAction, ExtensionEventData, OutputStream, ProcessRequest, ShellError,
+    StructuredValue, escape_json_terminal_controls, escape_terminal_controls,
+    reject_terminal_controls,
 };
 use quirl_data::{DataEnvelope, DataOutput, DataRenderFormat, DataRuntime};
 use quirl_lua::{LuaPolicy, ProjectsConfig, QuirlConfig, sdk_json, sdk_lua, sdk_markdown};
@@ -128,6 +129,13 @@ enum Command {
         /// Explicit script engine; required when standard input has no recognized shebang.
         #[arg(long, value_enum)]
         lang: Option<ScriptLanguage>,
+        /// Stop the script after this many seconds; without it the script has no deadline.
+        #[arg(
+            long,
+            value_name = "SECONDS",
+            value_parser = clap::value_parser!(u64).range(1..=EXECUTION_OPERATOR_DEADLINE_MAX.as_secs())
+        )]
+        timeout: Option<u64>,
         /// Arguments made available to the selected script engine.
         #[arg(trailing_var_arg = true)]
         arguments: Vec<String>,
@@ -477,9 +485,15 @@ fn run(cli: Cli) -> Result<i32, ShellError> {
         Some(Command::Run {
             file,
             lang,
+            timeout,
             arguments,
         }) => {
-            let (request, _signals) = script::execution_request(&file, lang, &arguments)?;
+            let (request, _signals) = script::execution_request(
+                &file,
+                lang,
+                &arguments,
+                timeout.map(Duration::from_secs),
+            )?;
             let outcome = execute_execution_request(&mut NativeExecutor::default(), request, None)?;
             print_execution_outcome(&outcome)?;
             Ok(outcome.status_code())
@@ -5268,6 +5282,31 @@ mod tests {
         }
         assert!(Cli::try_parse_from(["quirl", "sdk", "--format", "markdown"]).is_ok());
         assert!(Cli::try_parse_from(["quirl", "catalog", "--format", "markdown"]).is_ok());
+    }
+
+    #[test]
+    fn run_accepts_an_optional_bounded_timeout() {
+        let timeout_of = |arguments: &[&str]| match Cli::try_parse_from(arguments).unwrap().command
+        {
+            Some(Command::Run { timeout, .. }) => timeout,
+            other => panic!("expected a run command, got {}", other.is_some()),
+        };
+        assert_eq!(timeout_of(&["quirl", "run", "job.qrl"]), None);
+        assert_eq!(
+            timeout_of(&["quirl", "run", "--timeout", "90", "job.qrl"]),
+            Some(90)
+        );
+        // After `--` the flag belongs to the script.
+        assert_eq!(
+            timeout_of(&["quirl", "run", "job.qrl", "--", "--timeout", "90"]),
+            None
+        );
+        for rejected in ["0", "604801", "soon"] {
+            assert!(
+                Cli::try_parse_from(["quirl", "run", "--timeout", rejected, "job.qrl"]).is_err(),
+                "{rejected}"
+            );
+        }
     }
 
     #[test]

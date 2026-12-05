@@ -100,6 +100,7 @@ const documents = [
   ['docs/decisions/2026-11-08_020630501_run-posix-control-flow-functions-and-aliases-natively-in-int.md', 'architecture/decisions/0043-run-posix-control-flow-functions-and-aliases-natively.mdx'],
   ['docs/decisions/2026-11-08_041414983_start-process-group-anchors-with-a-trusted-fast-shell-in-par.md', 'architecture/decisions/0044-start-process-group-anchors-with-a-trusted-fast-shell.mdx'],
   ['docs/decisions/2026-11-11_233501614_import-unexported-variables-from-posix-islands-and-support-s.md', 'architecture/decisions/0045-import-unexported-variables-from-posix-islands.mdx'],
+  ['docs/decisions/2026-12-05_161529872_give-user-run-scripts-no-default-deadline.md', 'architecture/decisions/0046-user-run-scripts-have-no-default-deadline.mdx'],
 ];
 
 const pageBySource = new Map(documents);

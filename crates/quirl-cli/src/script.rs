@@ -44,6 +44,8 @@ use serde_json::Value;
 use std::os::unix::process::ExitStatusExt;
 
 const QUIRL_CANONICAL_EXTENSION: &str = "qrl";
+/// Deadline for the test-only script helpers. `quirl run` has none by default.
+#[cfg(test)]
 const SCRIPT_EXECUTION_DEADLINE: Duration = Duration::from_secs(30);
 const QUIRL_EXTENSION_ALIASES: [&str; 2] = ["quirl", "🌀"];
 const AUTHORING_DISCOVERY_LIMITS: ScriptDiscoveryLimits = ScriptDiscoveryLimits {
@@ -973,10 +975,14 @@ pub(crate) fn run(
 /// Read, classify, and lower one script invocation into the shared execution
 /// request. The returned guard keeps the request's exact cancellation atomic
 /// connected to `SIGINT` until execution and cleanup finish.
+///
+/// The user started this script, so it has a deadline only when `timeout` names
+/// one. Engine-local sandbox budgets, such as the Lua VM policy, still apply.
 pub(crate) fn execution_request(
     file: &Path,
     requested_language: Option<ScriptLanguage>,
     arguments: &[String],
+    timeout: Option<Duration>,
 ) -> Result<(ExecutionRequest, ScriptSignalGuard), ShellError> {
     let (source, source_name) = if file == Path::new("-") {
         (read_script_stdin()?, "<stdin>".to_owned())
@@ -1007,7 +1013,7 @@ pub(crate) fn execution_request(
         .with_cancellation(cancellation)
         .with_input(ExecutionInput::None)
         .with_arguments(arguments.to_vec())
-        .with_deadline(SCRIPT_EXECUTION_DEADLINE)
+        .with_operator_deadline(timeout)
         .with_output(output)
         .with_effects(ExecutionEffects::all(), ExecutionEffects::all());
     Ok((request, signal_guard))
@@ -2431,7 +2437,7 @@ mod tests {
             let path = directory.join(name);
             fs::write(&path, source).unwrap();
             let (request, _signals) =
-                execution_request(&path, language, &["argument".to_owned()]).unwrap();
+                execution_request(&path, language, &["argument".to_owned()], None).unwrap();
             let outcome =
                 crate::execute_execution_request(&mut NativeExecutor::default(), request, None)
                     .unwrap();
@@ -2450,7 +2456,7 @@ mod tests {
             let path = directory.join(name);
             fs::write(&path, "printf '%s' \"$1\"; exit 9").unwrap();
             let (request, _signals) =
-                execution_request(&path, Some(language), &["argument".to_owned()]).unwrap();
+                execution_request(&path, Some(language), &["argument".to_owned()], None).unwrap();
             let outcome =
                 crate::execute_execution_request(&mut NativeExecutor::default(), request, None)
                     .unwrap();
@@ -2459,6 +2465,34 @@ mod tests {
                 outcome.output,
                 ExecutionOutput::Bytes { ref stdout, .. } if stdout == b"argument"
             ));
+        }
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn run_requests_have_a_deadline_only_when_a_timeout_is_chosen() {
+        let directory = test_directory("run-deadline");
+        let path = directory.join("long.bash");
+        fs::write(&path, "sleep 5").unwrap();
+
+        let (request, signals) = execution_request(&path, None, &[], None).unwrap();
+        let plan = request.plan().unwrap();
+        // No contract-bounded request can reach past this, so nothing
+        // implicit remains to stop a long script.
+        assert!(plan.deadline().budget() > quirl_core::EXECUTION_OPERATOR_DEADLINE_MAX);
+        drop(signals);
+
+        if reference_interpreter_available("bash") {
+            let timeout = Duration::from_millis(100);
+            let (request, _signals) = execution_request(&path, None, &[], Some(timeout)).unwrap();
+            let started = Instant::now();
+            let error =
+                crate::execute_execution_request(&mut NativeExecutor::default(), request, None)
+                    .unwrap_err();
+            assert_eq!(error.code, ErrorCode::ResourceLimit);
+            assert!(started.elapsed() < Duration::from_secs(4));
+        } else {
+            eprintln!("skipping bash timeout: interpreter is unavailable");
         }
         fs::remove_dir_all(directory).unwrap();
     }

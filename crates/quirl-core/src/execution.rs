@@ -40,6 +40,15 @@ pub const EXECUTION_VALUE_TEXT_BYTES_MAX: usize = 8 * 1024 * 1024;
 pub const EXECUTION_DIAGNOSTICS_MAX: usize = 64;
 /// Maximum wall-clock deadline accepted by the common request contract.
 pub const EXECUTION_DEADLINE_MAX: Duration = Duration::from_secs(300);
+/// Maximum wall-clock deadline an operator may choose for a script they run
+/// themselves; see [`ExecutionRequest::with_operator_deadline`].
+pub const EXECUTION_OPERATOR_DEADLINE_MAX: Duration = Duration::from_secs(7 * 24 * 60 * 60);
+/// Budget that stands for "no deadline" on an operator-run script.
+///
+/// It is far enough ahead that no process outlives it, yet inside every
+/// supported monotonic clock range, so engines keep one absolute-deadline code
+/// path. Cancellation remains the way to stop such a run.
+const EXECUTION_UNBOUNDED_BUDGET: Duration = Duration::from_secs(100 * 365 * 24 * 60 * 60);
 
 /// Exact bounded UTF-8 source and its logical diagnostic origin.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -732,6 +741,7 @@ pub struct ExecutionRequest {
     output: ExecutionOutputTarget,
     arguments: Vec<String>,
     deadline: Duration,
+    deadline_max: Duration,
     declared_effects: ExecutionEffects,
     allowed_effects: ExecutionEffects,
 }
@@ -747,6 +757,7 @@ impl ExecutionRequest {
             output: ExecutionOutputTarget::Value,
             arguments: Vec::new(),
             deadline: Duration::from_secs(30),
+            deadline_max: EXECUTION_DEADLINE_MAX,
             declared_effects: ExecutionEffects::none(),
             allowed_effects: ExecutionEffects::none(),
         }
@@ -773,6 +784,22 @@ impl ExecutionRequest {
     /// Set the positive wall-clock deadline shared with the selected engine.
     pub fn with_deadline(mut self, deadline: Duration) -> Self {
         self.deadline = deadline;
+        self.deadline_max = EXECUTION_DEADLINE_MAX;
+        self
+    }
+
+    /// Apply the deadline an operator chose for a script they run themselves.
+    ///
+    /// `None` means the run has no deadline and ends only by completion,
+    /// failure, or cancellation. `Some` must be positive and no greater than
+    /// [`EXECUTION_OPERATOR_DEADLINE_MAX`]. Callers acting for configuration,
+    /// plugins, completion, or other unattended work must keep
+    /// [`Self::with_deadline`] and its tighter bound.
+    pub fn with_operator_deadline(mut self, deadline: Option<Duration>) -> Self {
+        (self.deadline, self.deadline_max) = match deadline {
+            Some(deadline) => (deadline, EXECUTION_OPERATOR_DEADLINE_MAX),
+            None => (EXECUTION_UNBOUNDED_BUDGET, EXECUTION_UNBOUNDED_BUDGET),
+        };
         self
     }
 
@@ -795,7 +822,7 @@ impl ExecutionRequest {
         self.cancellation.ensure_active("before dispatch")?;
         validate_input(&self.input)?;
         validate_arguments(&self.arguments)?;
-        validate_deadline(self.deadline)?;
+        validate_deadline(self.deadline, self.deadline_max)?;
         validate_output_target(self.output)?;
         if let Some(effect) = self.allowed_effects.first_denied(self.declared_effects) {
             return Err(
@@ -1158,17 +1185,16 @@ fn validate_arguments(arguments: &[String]) -> Result<(), ShellError> {
     )
 }
 
-fn validate_deadline(deadline: Duration) -> Result<(), ShellError> {
-    if !deadline.is_zero() && deadline <= EXECUTION_DEADLINE_MAX {
+fn validate_deadline(deadline: Duration, maximum: Duration) -> Result<(), ShellError> {
+    if !deadline.is_zero() && deadline <= maximum {
         return Ok(());
     }
-    let maximum = EXECUTION_DEADLINE_MAX;
     Err(ShellError::new(
         ErrorCode::ResourceLimit,
         "execution deadline is outside the common contract bound",
     )
     .with_context(format!("maximum: {maximum:?}; requested: {deadline:?}"))
-    .with_help("Choose a positive execution deadline no greater than five minutes"))
+    .with_help("Choose a positive execution deadline no greater than the maximum"))
 }
 
 fn validate_bytes(name: &str, observed: usize, limit: usize) -> Result<(), ShellError> {
@@ -1211,6 +1237,47 @@ mod tests {
         assert_eq!(source.text(), "printf '🌀'");
         assert!(ExecutionSpan::new(&source, 8, 12).is_ok());
         assert!(ExecutionSpan::new(&source, 9, 12).is_err());
+    }
+
+    #[test]
+    fn operator_deadline_is_optional_and_separately_bounded() {
+        let request = || {
+            ExecutionRequest::new(
+                ExecutionSource::new("script", "true").unwrap(),
+                ExecutionMode::Bash,
+            )
+        };
+        let unbounded = request().with_operator_deadline(None).plan().unwrap();
+        assert!(unbounded.deadline().budget() > EXECUTION_OPERATOR_DEADLINE_MAX);
+        assert!(
+            unbounded
+                .ensure_active("long after the contract bound")
+                .is_ok()
+        );
+
+        let hour = Duration::from_secs(60 * 60);
+        let chosen = request().with_operator_deadline(Some(hour)).plan().unwrap();
+        assert_eq!(chosen.deadline().budget(), hour);
+
+        for rejected in [
+            Duration::ZERO,
+            EXECUTION_OPERATOR_DEADLINE_MAX + Duration::from_secs(1),
+        ] {
+            let error = request()
+                .with_operator_deadline(Some(rejected))
+                .plan()
+                .unwrap_err();
+            assert_eq!(error.code, ErrorCode::ResourceLimit);
+        }
+
+        // An ordinary deadline keeps the tighter contract bound, even after an
+        // operator deadline was selected on the same request.
+        let error = request()
+            .with_operator_deadline(None)
+            .with_deadline(hour)
+            .plan()
+            .unwrap_err();
+        assert_eq!(error.code, ErrorCode::ResourceLimit);
     }
 
     #[test]

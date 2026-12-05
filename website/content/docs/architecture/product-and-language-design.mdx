@@ -554,7 +554,9 @@ Target-adjacent familiarity matters: TypeScript and Python dominate broad popula
 extension, accepts `--lang`, and lowers once into the same validated execution
 plan as other front doors. Every engine receives the same bounded arguments,
 environment, working directory, input/output intent, absolute deadline,
-cancellation identity, effects, source identity, and structured outcome.
+cancellation identity, effects, source identity, and structured outcome. A
+script run this way has no deadline unless `--timeout <seconds>` sets one;
+sandbox budgets that an engine owns, such as the Lua VM policy, still apply.
 
 ```lua
 #!/usr/bin/env -S quirl run
