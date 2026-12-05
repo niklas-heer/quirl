@@ -92,6 +92,25 @@ covers every option, upgrades, and uninstalling.
 Trying Quirl does not change your login shell: run `quirl` inside your
 current terminal and press **Ctrl-D** on an empty line to return.
 
+### Arch Linux / Omarchy
+
+On x86_64, add my signed `[nheer]` pacman repository once:
+
+```console
+curl -fsSL https://raw.githubusercontent.com/niklas-heer/arch-repo/main/scripts/install-repo.sh | bash
+```
+
+Then install Quirl with the command for your system:
+
+```console
+omarchy pkg add quirl    # Omarchy
+sudo pacman -S quirl     # Arch Linux
+```
+
+The packages and the repository database are GPG-signed (`x86_64`). See
+[niklas-heer/arch-repo](https://github.com/niklas-heer/arch-repo) for manual
+setup and key fingerprint verification.
+
 ## A one-minute tour
 
 You start in **normal mode**. Familiar commands work as they do elsewhere:

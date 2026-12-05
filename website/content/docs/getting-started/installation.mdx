@@ -83,6 +83,27 @@ verify it against `SHA256SUMS`, and compare the entry in
 `release-manifest-v1.json` before putting `quirl` on `PATH`. Never use an asset
 from a mutable branch URL as a release binary.
 
+## Arch Linux / Omarchy
+
+On x86_64, add my signed `[nheer]` pacman repository once:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/niklas-heer/arch-repo/main/scripts/install-repo.sh | bash
+```
+
+Then install Quirl with the command for your system:
+
+```sh
+omarchy pkg add quirl    # Omarchy
+sudo pacman -S quirl     # Arch Linux
+```
+
+The packages and the repository database are GPG-signed (`x86_64`). See
+[niklas-heer/arch-repo](https://github.com/niklas-heer/arch-repo) for manual
+setup and key fingerprint verification.
+
+Confirm the installed version with `quirl --version`.
+
 ## Nix flake
 
 With [Nix](https://nixos.org) flakes on Linux or Apple Silicon macOS, build and
