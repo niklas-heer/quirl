@@ -23,8 +23,9 @@ which versions are published.
 
 ### Changed
 
-- `quirl index build` takes supplied command-help files with `--help-text`.
-  The old `--help <path>` spelling hid the command's own help.
+- **Breaking:** `quirl index build` takes supplied command-help files with
+  `--help-text <path>` instead of `--help <path>`. Update scripts that pass the
+  old option. `--help` now shows the command's own help.
 
 ### Fixed
 
