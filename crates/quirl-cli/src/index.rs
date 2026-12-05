@@ -2,7 +2,7 @@ use crate::{
     coordination::{self, CoordinationGuard, CoordinationKind, CoordinationWait},
     intelligence,
 };
-use clap::{ArgAction, Subcommand, ValueEnum};
+use clap::{Subcommand, ValueEnum};
 use quirl_catalog::{
     ArgumentKind, ArgumentSpec, Catalog, CommandSpec, Confidence, Effect, ImportDiagnostic,
     ImportReport, IoContract, Provenance, ProvenanceInfo, Trust, import_bash, import_fish,
@@ -499,11 +499,7 @@ impl IndexBuildBudget {
 #[derive(Debug, Subcommand)]
 pub enum IndexCommand {
     /// Import completion declarations and atomically write the catalog index.
-    #[command(disable_help_flag = true)]
     Build {
-        /// Print build command help. Long --help is reserved for help-text inputs.
-        #[arg(short = 'h', action = ArgAction::Help)]
-        usage_help: Option<bool>,
         /// Fish completion file or directory. Repeat to import several roots.
         #[arg(long)]
         fish: Vec<PathBuf>,
@@ -514,7 +510,7 @@ pub enum IndexCommand {
         #[arg(long)]
         zsh: Vec<PathBuf>,
         /// Supplied command-help text file or directory. Never executes a command.
-        #[arg(long = "help", value_name = "PATH")]
+        #[arg(long = "help-text", value_name = "PATH")]
         help_sources: Vec<PathBuf>,
         /// Supplied rendered/raw man text file or directory. Never invokes man.
         #[arg(long, value_name = "PATH")]
@@ -571,7 +567,6 @@ struct BuildReport {
 pub fn execute(command: IndexCommand) -> Result<i32, ShellError> {
     match command {
         IndexCommand::Build {
-            usage_help: _,
             fish,
             bash,
             zsh,
@@ -4887,8 +4882,18 @@ mod tests {
     #[test]
     fn build_accepts_repeatable_help_man_and_zsh_inputs() {
         let cli = IndexCli::try_parse_from([
-            "index", "build", "--zsh", "_one", "--zsh", "_two", "--help", "one.help", "--help",
-            "two.help", "--man", "one.man",
+            "index",
+            "build",
+            "--zsh",
+            "_one",
+            "--zsh",
+            "_two",
+            "--help-text",
+            "one.help",
+            "--help-text",
+            "two.help",
+            "--man",
+            "one.man",
         ])
         .unwrap();
         let IndexCommand::Build {
@@ -4906,6 +4911,15 @@ mod tests {
             [PathBuf::from("one.help"), PathBuf::from("two.help")]
         );
         assert_eq!(man, [PathBuf::from("one.man")]);
+    }
+
+    #[test]
+    fn build_help_flags_print_help_instead_of_taking_a_path() {
+        for flag in ["--help", "-h"] {
+            let error = IndexCli::try_parse_from(["index", "build", flag]).unwrap_err();
+            assert_eq!(error.kind(), clap::error::ErrorKind::DisplayHelp, "{flag}");
+            assert!(error.to_string().contains("--help-text <PATH>"), "{flag}");
+        }
     }
 
     #[test]

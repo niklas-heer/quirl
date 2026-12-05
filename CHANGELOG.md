@@ -16,11 +16,17 @@ which versions are published.
 
 - `quirl run --timeout <seconds>` stops a script after the time you choose.
 
+### Changed
+
+- `quirl index build` takes supplied command-help files with `--help-text`.
+  The old `--help <path>` spelling hid the command's own help.
+
 ### Fixed
 
 - `quirl run` no longer stops a script after 30 seconds. A script now runs
   until it finishes, fails, or you cancel it. Lua scripts keep their existing
   sandbox budgets.
+- `quirl index build --help` prints help instead of asking for a path.
 
 ## [0.7.0] - 2026-11-12
 

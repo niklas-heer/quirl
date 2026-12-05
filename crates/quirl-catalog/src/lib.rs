@@ -1932,7 +1932,7 @@ impl Catalog {
                 ),
                 command(
                     "quirl index build",
-                    "quirl index build [--fish path]... [--bash path]... [--zsh path]... [--help path]... [--man path]... [--output path] [--format text|json]",
+                    "quirl index build [--fish path]... [--bash path]... [--zsh path]... [--help-text path]... [--man path]... [--output path] [--format text|json]",
                     "Build the attributed completion index",
                     "Imports declarative Fish, Bash, and Zsh completions from admitted regular files up to 4 MiB each, retaining at most 256 commands per declaration, 2,048 commands, 4,096 candidates, and 4 MiB of normalized catalog text per file. Help/man text is limited to 1 MiB each. It never sources or executes providers, commands, or man, then atomically writes a versioned catalog.",
                     vec![
@@ -1952,7 +1952,7 @@ impl Catalog {
                             "Import a Zsh completion file or directory",
                         ),
                         repeatable_option(
-                            &["--help"],
+                            &["--help-text"],
                             "path",
                             "Parse supplied command-help text without executing its command",
                         ),
@@ -1975,7 +1975,7 @@ impl Catalog {
                     &[
                         "quirl index build",
                         "quirl index build --zsh completions/_tool",
-                        "quirl index build --help captured/tool-help.txt --man docs/tool.man",
+                        "quirl index build --help-text captured/tool-help.txt --man docs/tool.man",
                     ],
                     &[Effect::ReadFilesystem, Effect::WriteFilesystem],
                     Provenance::Builtin,
