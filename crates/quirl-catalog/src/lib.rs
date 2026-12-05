@@ -682,7 +682,7 @@ impl Catalog {
                     "quirl doc",
                     "quirl doc [--format text|json|markdown|html] [--output path] [--open]",
                     "Generate installed command documentation",
-                    "Generates deterministic human or machine documentation from the installed catalog, writes requested files atomically, and can open an explicit output in the platform viewer.",
+                    "Generates deterministic human or machine documentation from the installed catalog, writes requested files atomically, and can open an explicit output in the platform viewer without waiting for the viewer to close.",
                     vec![
                         option(
                             &["--format"],

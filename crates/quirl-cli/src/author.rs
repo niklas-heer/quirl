@@ -10,17 +10,25 @@ use std::{
     fs::{self, File, OpenOptions},
     io::{self, Write},
     path::{Path, PathBuf},
-    process::Command,
+    process::{Command, Stdio},
     sync::atomic::{AtomicU64, Ordering},
+    thread,
+    time::{Duration, Instant},
 };
 
 #[cfg(unix)]
-use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt};
+use std::os::unix::{
+    fs::{MetadataExt, OpenOptionsExt, PermissionsExt},
+    process::CommandExt,
+};
 
 const AUTHOR_PATH_BYTES_MAX: usize = 4 * 1024;
 const DOCUMENT_OUTPUT_BYTES_MAX: usize = 8 * 1024 * 1024;
 const DIRECTORY_DEPTH_MAX: usize = 64;
 const TEMPORARY_NAME_ATTEMPTS_MAX: usize = 64;
+/// How long `doc --open` watches a new viewer for an immediate failure.
+const VIEWER_STARTUP_WATCH: Duration = Duration::from_secs(1);
+const VIEWER_STARTUP_POLL: Duration = Duration::from_millis(10);
 static NEXT_TEMPORARY: AtomicU64 = AtomicU64::new(0);
 
 // Failure cleanup is deliberately non-destructive: safe Rust cannot atomically
@@ -886,17 +894,39 @@ fn open_document(path: &Path) -> Result<(), ShellError> {
     let mut command = Command::new("xdg-open");
 
     command.arg(path);
-    let status = quirl_process::spawn_serialized(&mut command)
-        .and_then(|mut child| child.wait())
+    launch_viewer(command, path, VIEWER_STARTUP_WATCH)
+}
+
+/// Start a viewer without tying Quirl to its lifetime.
+///
+/// The viewer may stay open for hours, so it gets null standard streams and, on
+/// Unix, its own process group: it cannot hold a caller's pipe open or receive
+/// the terminal's interrupt. A launcher that fails within `watch` is still
+/// reported; one that outlives it is left running.
+fn launch_viewer(mut command: Command, path: &Path, watch: Duration) -> Result<(), ShellError> {
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    #[cfg(unix)]
+    command.process_group(0);
+    let mut child = quirl_process::spawn_serialized(&mut command)
         .map_err(|error| io_error("open", path, error))?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err(ShellError::new(
-            ErrorCode::Io,
-            format!("the document viewer exited with {status}"),
-        )
-        .with_help(format!("Open {} manually", path.display())))
+    let started = Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) if status.success() => return Ok(()),
+            Ok(Some(status)) => {
+                return Err(ShellError::new(
+                    ErrorCode::Io,
+                    format!("the document viewer exited with {status}"),
+                )
+                .with_help(format!("Open {} manually", path.display())));
+            }
+            Ok(None) if started.elapsed() < watch => thread::sleep(VIEWER_STARTUP_POLL),
+            Ok(None) => return Ok(()),
+            Err(error) => return Err(io_error("open", path, error)),
+        }
     }
 }
 
@@ -920,6 +950,29 @@ fn json_error(error: serde_json::Error) -> ShellError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn viewer_launch_detaches_stdio_and_reports_only_early_failures() {
+        let shell = |script: &str| {
+            let mut command = Command::new("/bin/sh");
+            command.args(["-c", script]);
+            command
+        };
+        let path = Path::new("catalog.html");
+        let watch = Duration::from_secs(5);
+
+        // Reading standard input ends at once only when it is not inherited.
+        launch_viewer(shell("if read -r line; then exit 1; fi"), path, watch).unwrap();
+
+        let started = Instant::now();
+        launch_viewer(shell("exec sleep 3"), path, Duration::from_millis(50)).unwrap();
+        assert!(started.elapsed() < Duration::from_secs(2));
+
+        let error = launch_viewer(shell("exit 3"), path, watch).unwrap_err();
+        assert_eq!(error.code, ErrorCode::Io);
+        assert!(error.message.contains("viewer exited"), "{}", error.message);
+    }
     use std::time::{SystemTime, UNIX_EPOCH};
 
     fn temporary_directory(label: &str) -> PathBuf {
