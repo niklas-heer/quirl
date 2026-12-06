@@ -14,6 +14,10 @@ rustPlatform.buildRustPackage {
   src = lib.cleanSource ../.;
 
   cargoLock.lockFile = ../Cargo.lock;
+  # Quirl bundles SQLite (rusqlite's `bundled` feature) and oniguruma, so every
+  # build links the same library versions and compile options. Keep nixpkgs'
+  # cargo hook from forcing those -sys crates onto system libraries instead.
+  dontCargoUseSystemLibs = true;
   cargoBuildFlags = [
     "--package"
     "quirl-cli"
