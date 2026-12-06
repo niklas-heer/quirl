@@ -748,7 +748,7 @@ pub(crate) fn mark_embeddings_current_for_test(
     bytes: &[u8],
     path: &Path,
 ) -> Result<Vec<u8>, ShellError> {
-    let connection = deserialize_database(bytes, path)?;
+    let mut connection = deserialize_database(bytes, path)?;
     validate_schema(&connection, path)?;
     connection
         .execute("DELETE FROM embeddings", [])
@@ -777,7 +777,7 @@ pub(crate) fn mark_embeddings_current_for_test(
             params![TEST_MODEL_IDENTITY],
         )
         .map_err(database_error)?;
-    serialize_database(&connection)
+    serialize_database(&mut connection)
 }
 
 pub(crate) fn encode_database(
@@ -827,7 +827,7 @@ pub(crate) fn encode_database(
     }
     insert_catalog(&transaction, catalog)?;
     transaction.commit().map_err(database_error)?;
-    serialize_database(&connection)
+    serialize_database(&mut connection)
 }
 
 pub(crate) fn decode_database(
@@ -1055,7 +1055,7 @@ pub(crate) fn preserve_local_overlay(
             &stored.negative_hits,
         )?;
     }
-    serialize_database(&new_connection)
+    serialize_database(&mut new_connection)
 }
 
 /// Select one primary description without separating it from its provenance.
@@ -1131,7 +1131,7 @@ pub(crate) fn merge_local_provider_result(
         &retained,
         &negative_hits,
     )?;
-    serialize_database(&connection)
+    serialize_database(&mut connection)
 }
 
 /// Record one deterministic provider miss and return the updated SQLite image.
@@ -1203,7 +1203,7 @@ pub(crate) fn record_local_negative_hit(
         &records,
         &negative_hits,
     )?;
-    serialize_database(&connection)
+    serialize_database(&mut connection)
 }
 
 // These function pointers keep the incremental contract lint-visible before
@@ -1364,7 +1364,7 @@ pub(crate) fn build_embeddings_cancellable(
     }
     check_cancelled()?;
     transaction.commit().map_err(database_error)?;
-    let encoded = serialize_database(&connection)?;
+    let encoded = serialize_database(&mut connection)?;
     Ok((
         encoded,
         EmbeddingReport {
@@ -2836,7 +2836,7 @@ fn validate_schema(connection: &Connection, path: &Path) -> Result<(), ShellErro
     Ok(())
 }
 
-fn serialize_database(connection: &Connection) -> Result<Vec<u8>, ShellError> {
+fn serialize_database(connection: &mut Connection) -> Result<Vec<u8>, ShellError> {
     let data: Data<'_> = connection.serialize(MAIN_DB).map_err(database_error)?;
     if data.len() > DATABASE_BYTES_MAX {
         return Err(resource_limit(
@@ -4093,14 +4093,14 @@ mod tests {
         assert!(!embeddings_are_current(&bytes, path).unwrap());
         let current = mark_embeddings_current_for_test(&bytes, path).unwrap();
         assert!(embeddings_are_current(&current, path).unwrap());
-        let connection = deserialize_database(&current, path).unwrap();
+        let mut connection = deserialize_database(&current, path).unwrap();
         connection
             .execute(
                 "UPDATE embeddings SET document_fingerprint = 'stale' WHERE document_id = (SELECT min(document_id) FROM embeddings)",
                 [],
             )
             .unwrap();
-        let stale = serialize_database(&connection).unwrap();
+        let stale = serialize_database(&mut connection).unwrap();
         assert!(!embeddings_are_current(&stale, path).unwrap());
     }
 
@@ -4299,14 +4299,14 @@ mod tests {
             &[local_record("alpha")],
         )
         .unwrap();
-        let connection = deserialize_database(&bytes, path).unwrap();
+        let mut connection = deserialize_database(&bytes, path).unwrap();
         connection
             .execute(
                 "UPDATE local_completion_records SET candidate_kind = 'unknown'",
                 [],
             )
             .unwrap();
-        let malformed = serialize_database(&connection).unwrap();
+        let malformed = serialize_database(&mut connection).unwrap();
         assert_eq!(
             read_local_overlay(&malformed, path, &local_query(3_000))
                 .unwrap_err()
@@ -4314,11 +4314,11 @@ mod tests {
             ErrorCode::Validation
         );
 
-        let connection = deserialize_database(&base, path).unwrap();
+        let mut connection = deserialize_database(&base, path).unwrap();
         connection
             .execute("UPDATE local_overlay_identity SET schema_version = 999", [])
             .unwrap();
-        let wrong_version = serialize_database(&connection).unwrap();
+        let wrong_version = serialize_database(&mut connection).unwrap();
         assert_eq!(
             read_local_overlay(&wrong_version, path, &local_query(3_000))
                 .unwrap_err()

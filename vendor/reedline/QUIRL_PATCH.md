@@ -18,6 +18,11 @@ Quirl owns these terminal/editor changes:
   `clock` links CoreFoundation on macOS, which adds about 0.7 ms to every
   process launch, and only `DefaultPrompt`'s time segment used it; that
   segment now shows UTC, labelled as such. Quirl renders its own prompt.
+- Require rusqlite 0.41.1 for the optional `sqlite` history backend instead of
+  0.40.1. rusqlite 0.40 pins libsqlite3-sys 0.38, which bundles a SQLite
+  affected by GHSA-72w2-rjgg-q729; 0.41 moves to the fixed libsqlite3-sys 0.39.
+  This matches the workspace's rusqlite release, so enabling the backend cannot
+  pull in a second crate that links `sqlite3`.
 
 See [ADR 0033](../../docs/decisions/0033-bounded-simple-editor.md) for the failure
 model, limits, cleanup contract, and upstream removal criteria. No new runtime
