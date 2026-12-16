@@ -26,9 +26,7 @@ export const metadata: Metadata = {
   },
   description:
     'Bash muscle memory, typed data pipelines, and one sandboxed Lua SDK in a single fast Rust binary.',
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000',
-  ),
+  metadataBase: new URL('https://www.quirl.dev/'),
   openGraph: {
     title: 'Quirl — A well-stirred shell',
     description:

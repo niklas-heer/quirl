@@ -2,7 +2,7 @@
 
 The Quirl landing page and complete documentation site are built with Next.js
 and [Fumadocs](https://www.fumadocs.dev/). Public copy describes the supported
-0.7.0 release while keeping untagged source work, historical evidence, and
+0.8.0 release while keeping untagged source work, historical evidence, and
 future product direction clearly separated. The documentation mirror is
 designed for frequent updates.
 
@@ -58,9 +58,28 @@ attribution, lint, route type checking, and a production build without rewriting
 tracked files. It uses the exact dependency graph in `package-lock.json`; do not
 substitute `npm install` for release validation.
 
-Set `NEXT_PUBLIC_SITE_URL` to the canonical production origin in deployment.
-Without it, local builds deliberately use `http://localhost:3000` as their
-metadata origin.
+## Interactive demo
+
+[Try a pipeline](https://www.quirl.dev/#try) uses the four services from
+the [v0.7.0 video](https://www.quirl.dev/#video). The browser simulates a
+few pipelines over this sample. It cannot run commands or read files.
+The raw JSON is available under the table.
+
+Use Node 24 or later. From the website directory, run the following after
+`npm ci`. Set `QUIRL_BIN` to an installed Quirl 0.8.0 binary to compare the
+examples with the release. Without that variable the comparison skips.
+
+```sh
+QUIRL_BIN="$(command -v quirl)" npm run test:demo
+npx playwright install chromium webkit
+npm run check
+npm run test:browser
+```
+
+The browser tests start the production build on a local port. Run
+`npm run test:browser -- --live` after Vercel deploys. Neither run sends
+counts. See [daily totals](counters/README.md) for the action
+names and deployment order.
 
 ## Updating release status
 
@@ -69,7 +88,7 @@ For every public release:
 1. Refresh canonical project documentation and run `npm run sync:docs`.
 2. Update release, installation, support, and historical-evidence wording only
    after the immutable release exists.
-3. Confirm `NEXT_PUBLIC_SITE_URL` in the deployment environment.
+3. Check that the canonical URL and social links use `https://www.quirl.dev/`.
 4. Review the landing-page terminal example against the released binary.
 5. Validate search, social cards, mobile navigation, and representative long
    architecture/reference pages.

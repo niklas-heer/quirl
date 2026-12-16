@@ -13,10 +13,12 @@
     "test:reference": "node --test scripts/sync-generated-reference.test.mjs",
     "check:evidence": "node scripts/check-release-evidence.mjs",
     "check:generated": "npm run test:evidence && npm run test:reference && npm run check:evidence && npm run sync:docs:check && npm run sync:reference:check",
-    "check": "npm run check:generated && npm run lint && npm run types:check && next build",
+    "check": "npm run check:generated && npm run test:demo && npm run lint && npm run types:check && next build",
     "start": "next start",
     "types:check": "next typegen && tsc --noEmit",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:demo": "node --test scripts/pipeline.test.mjs counters/relay.test.mjs",
+    "test:browser": "node scripts/walkthrough.mjs"
   },
   "dependencies": {
     "cnfast": "^0.1.0",
@@ -37,8 +39,10 @@
     "@types/node": "^26.2.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
+    "axe-core": "4.13.0",
     "eslint": "^9.39.4",
     "eslint-config-next": "16.4.6",
+    "playwright": "1.63.0",
     "postcss": "^8.5.26",
     "tailwindcss": "^4.3.3",
     "typescript": "^6.0.3"

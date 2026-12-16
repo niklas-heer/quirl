@@ -1,6 +1,17 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { HeroDemo } from '@/components/hero-demo';
+import { PipelineDemo } from '@/components/pipeline-demo';
+
+export const metadata = {
+  alternates: { canonical: 'https://www.quirl.dev/' },
+  openGraph: {
+    title: 'Quirl · A well-stirred shell',
+    description: 'Try a typed pipeline over four services in your browser.',
+    type: 'website',
+    url: 'https://www.quirl.dev/',
+  },
+};
 
 function ReelDots() {
   return (
@@ -26,7 +37,7 @@ export default function HomePage() {
       <section className="hero">
         <div className="pill">
           <span className="dot" />
-          v0.7.0 · Linux and macOS
+          v0.8.0 · Linux and macOS
         </div>
         <p className="kicker">A well-stirred shell</p>
         <h1 className="glitch-h1">
@@ -38,15 +49,18 @@ export default function HomePage() {
           </span>
         </h1>
         <p className="lede">
-          Quirl keeps the Bash and Zsh habits you already have, from pasted
-          loops to <code>source .env</code>, completes the way Zsh does, and
-          adds Nushell-style typed data and one sandboxed Lua 5.5.1 SDK for
-          configuration, scripts, prompts, completions, and plugins.
+          Bring your Bash loops and Zsh habits. Quirl opens JSON as a table,
+          so you can filter rows and sort numbers right at the prompt.
+          Write your own commands and completions in Lua.
         </p>
         <div className="actions">
+          <a href="#try" className="button button-primary">
+            <ReelDots />
+            Try a pipeline
+          </a>
           <Link
             href="/docs/getting-started/installation"
-            className="button button-primary"
+            className="button button-secondary"
           >
             <ReelDots />
             Install Quirl
@@ -64,13 +78,15 @@ export default function HomePage() {
         </p>
       </section>
 
-      <div className="demo-wrap">
+      <PipelineDemo />
+
+      <div className="demo-wrap" id="video">
         <div
           className="cassette demo-cassette"
           aria-label="Quirl v0.7.0 recording"
         >
           <div className="cassette-label">
-            <span>SIDE A — QUIRL v0.7.0</span>
+            <span>Side B · Quirl v0.7.0 video</span>
             <CassetteReels />
           </div>
           <HeroDemo />
@@ -324,17 +340,13 @@ export default function HomePage() {
             <CassetteReels />
           </div>
           <div className="cassette-body">
-            <h2>The 0.6 release is here.</h2>
+            <h2>Choose how long scripts can run</h2>
             <p>
-              Quirl 0.6 runs the shell code you already carry around. Loops,
-              conditionals, functions, and aliases run in the shell itself, so
-              they keep their variables, last for the session, and can live in{' '}
-              <code>init.qrl</code>. Builtins such as <code>echo</code> and{' '}
-              <code>test</code> no longer start a process, and programs start
-              about twice as fast as in 0.5.
+              Quirl 0.8 lets scripts run until they finish or you cancel them.
+              To stop a script after a minute, use <code>quirl run --timeout 60</code>.
             </p>
-            <Link href="/docs" className="text-link">
-              Explore everything →
+            <Link href="/docs/project/changelog" className="text-link">
+              Read the changelog →
             </Link>
           </div>
         </div>
@@ -345,12 +357,13 @@ export default function HomePage() {
           <Image src="/logo.png" width={22} height={22} alt="" />
           <span>Quirl</span>
         </div>
-        <p>Everything you need, mixed in.</p>
+        <a href="https://nheer.io/?v=1">More projects ↗</a>
         <nav>
           <Link href="/docs/project/security">Security</Link>
           <Link href="/docs/contributing">Contributing</Link>
           <a href="https://github.com/niklas-heer/quirl">GitHub</a>
         </nav>
+        <p>Daily totals count homepage views, pipeline edits and runs, video plays and clicks on installation, docs and GitHub links. We never collect your commands.</p>
       </footer>
     </main>
   );

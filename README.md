@@ -13,24 +13,25 @@
   [![Release](https://img.shields.io/github/v/release/niklas-heer/quirl?label=release)](https://github.com/niklas-heer/quirl/releases/latest)
   [![CI](https://github.com/niklas-heer/quirl/actions/workflows/ci.yml/badge.svg)](https://github.com/niklas-heer/quirl/actions/workflows/ci.yml)
 
-  [Website](https://quirl.vercel.app/) ·
-  [Documentation](https://quirl.vercel.app/docs) ·
-  [First session](https://quirl.vercel.app/docs/getting-started/first-session) ·
+  [Website](https://www.quirl.dev/) ·
+  [Try a pipeline](https://www.quirl.dev/#try) ·
+  [Documentation](https://www.quirl.dev/docs) ·
+  [First session](https://www.quirl.dev/docs/getting-started/first-session) ·
   [Changelog](CHANGELOG.md)
 </div>
 
 ---
 
 <div align="center">
-  <a href="https://quirl.vercel.app/">
+  <a href="https://www.quirl.dev/#video">
     <img src="assets/quirl-demo.gif?raw=1" width="1200" alt="Quirl v0.7.0 demo: familiar commands with project-aware completion, pasted Bash loops and setup scripts, typed data tables with sort-by, group-by, and math, and sandboxed Lua">
   </a>
   <br>
-  <a href="https://quirl.vercel.app/quirl-demo.mp4">Watch the MP4</a>
+  <a href="https://www.quirl.dev/quirl-demo.mp4">Watch the MP4</a>
   ·
-  <a href="https://quirl.vercel.app/blog/a-shell-with-a-richer-vocabulary">Read the feature tour</a>
+  <a href="https://www.quirl.dev/blog/a-shell-with-a-richer-vocabulary">Read the feature tour</a>
   ·
-  <a href="https://quirl.vercel.app/quirl-demo-provenance.json">Recording provenance</a>
+  <a href="https://www.quirl.dev/quirl-demo-provenance.json">Recording provenance</a>
 </div>
 
 ## Why Quirl
@@ -86,7 +87,7 @@ Homebrew installs a SHA-256-pinned native binary for macOS or Linux on ARM64
 or x86_64. You can also download a checksummed archive from the
 [latest GitHub Release](https://github.com/niklas-heer/quirl/releases/latest),
 install `main` through the [Nix flake](flake.nix), or build from source.
-[Installation](https://quirl.vercel.app/docs/getting-started/installation)
+[Installation](https://www.quirl.dev/docs/getting-started/installation)
 covers every option, upgrades, and uninstalling.
 
 Trying Quirl does not change your login shell: run `quirl` inside your
@@ -160,16 +161,16 @@ A few more things to try:
 | **Alt-Q**, then **e** | Inspect and search the environment |
 | `quirl projects clone URL` | Clone into a GHQ-style `~/Projects/<host>/<owner>/<repo>` layout |
 | `quirl config web` | Preview the 30 built-in themes and custom palettes |
-| `chsh -s "$(command -v quirl)"` | Make Quirl your [login shell](https://quirl.vercel.app/docs/getting-started/installation#use-quirl-as-your-login-shell) once you are ready |
+| `chsh -s "$(command -v quirl)"` | Make Quirl your [login shell](https://www.quirl.dev/docs/getting-started/installation#use-quirl-as-your-login-shell) once you are ready |
 
-The [first-session guide](https://quirl.vercel.app/docs/getting-started/first-session)
+The [first-session guide](https://www.quirl.dev/docs/getting-started/first-session)
 walks through all of this with expected output. AI mode is optional: it needs
 an installed, authenticated Codex CLI, sends your intent and bounded catalog
 context to OpenAI, and only ever proposes commands for you to review.
 
 ## Documentation
 
-The [Quirl website](https://quirl.vercel.app/docs) presents the full
+The [Quirl website](https://www.quirl.dev/docs) presents the full
 documentation, generated from this repository's Markdown sources:
 
 - [Completion](docs/completion.md): Tab behavior, sources, ranking, and live
