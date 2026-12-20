@@ -77,9 +77,20 @@ npm run test:browser
 ```
 
 The browser tests start the production build on a local port. Run
-`npm run test:browser -- --live` after Vercel deploys. Neither run sends
-counts. See [daily totals](counters/README.md) for the action
-names and deployment order.
+`npm run test:browser -- --live` after deploying. Neither run sends counts.
+
+## Deploying to Cloudflare Workers
+
+The website deploys as static assets (`out/`) with `worker.mjs` handling
+`/_events/*` through the private `QuirlMetrics` service binding (`quirl.dev`
+redirects to `https://www.quirl.dev` with HTTP 308 via a Cloudflare zone rule):
+
+```sh
+npm run check
+COUNTER_SERVICE=leitstand node config.mjs
+npx --yes wrangler@4.173.1 deploy --config .wrangler/production.json --dry-run
+npx --yes wrangler@4.173.1 deploy --config .wrangler/production.json
+```
 
 ## Updating release status
 

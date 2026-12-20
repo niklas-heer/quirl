@@ -22,6 +22,6 @@ yarn-error.log*
 
 # others
 .env*.local
-.vercel
+.cloudflare/
 next-env.d.ts
 .wrangler/

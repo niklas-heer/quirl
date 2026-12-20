@@ -98,7 +98,7 @@ the current version-scoped website manifest:
 ```console
 cargo xtask assets build --kind completion-database --identity current --output target/assets/completion-database
 cargo xtask assets manifest --identity current --input target/assets --previous-manifest website/public/reference/vVERSION/asset-manifest-v2.json --output target/assets/asset-manifest-v2.json
-cargo xtask assets rebase-manifest --input target/assets/asset-manifest-v2.json --base-url https://quirl.vercel.app/reference/vVERSION --output target/assets/asset-manifest-v2-website.json
+cargo xtask assets rebase-manifest --input target/assets/asset-manifest-v2.json --base-url https://www.quirl.dev/reference/vVERSION --output target/assets/asset-manifest-v2-website.json
 ```
 
 The checked-in completion workflow performs the bounded publication transaction:

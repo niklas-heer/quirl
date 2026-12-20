@@ -139,7 +139,7 @@ jobs:
         run: >-
           cargo xtask assets rebase-manifest
           --input "${{ runner.temp }}/asset-manifest-v2.json"
-          --base-url "https://quirl.vercel.app/reference/v${QUIRL_VERSION}"
+          --base-url "https://www.quirl.dev/reference/v${QUIRL_VERSION}"
           --output "${{ runner.temp }}/asset-manifest-v2-rebased.json"
 
       - name: Admit the channel with the exact released binary
