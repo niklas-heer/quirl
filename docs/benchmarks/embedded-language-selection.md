@@ -186,6 +186,11 @@ The Rhai measurements above are retained as historical selection evidence. The
 active workspace no longer builds Rhai; its isolated footprint probe remains in
 `spikes/footprint` for explicit research runs.
 
+The QuickJS-NG row was measured with rquickjs 0.12.2. The spike now pins
+rquickjs 0.15.0 for a security fix, so the command below measures the current
+version. To reproduce the published baseline, run the spike from revision
+`e47a471`, the last commit that pins 0.12.2.
+
 ```console
 # Lua and optional Fennel
 cargo run --release -p quirl-bench -- \
