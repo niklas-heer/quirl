@@ -91,7 +91,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             warm_host_call: WARM_SAMPLES,
         },
         measurements,
-        note: "QuickJS through rquickjs 0.12.2; TypeScript is checked and emitted separately before JavaScript execution.",
+        note: "QuickJS through rquickjs 0.15.0; TypeScript is checked and emitted separately before JavaScript execution.",
     };
     println!("{}", serde_json::to_string_pretty(&report)?);
     Ok(())
