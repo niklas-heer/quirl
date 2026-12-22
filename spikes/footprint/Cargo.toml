@@ -16,7 +16,7 @@ quickjs = ["dep:rquickjs"]
 [dependencies]
 mlua = { version = "0.12.0", default-features = false, optional = true }
 rhai = { version = "1.25.1", optional = true }
-rquickjs = { version = "0.12.2", optional = true }
+rquickjs = { version = "0.15.0", optional = true }
 
 [profile.release]
 codegen-units = 1
