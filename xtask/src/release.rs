@@ -39,6 +39,8 @@ const ARTIFACT_BYTES_MAX: usize = 128 * 1024 * 1024;
 const AGGREGATE_FILES_MAX: usize = 128;
 const AGGREGATE_DEPTH_MAX: usize = 4;
 const PROCESS_TIMEOUT: Duration = Duration::from_secs(30);
+/// Oldest glibc the Linux archives support, for example Debian 10 or RHEL 8.
+const LINUX_GLIBC: &str = "2.28";
 const TEMPORARY_ATTEMPTS_MAX: usize = 32;
 const RELEASE_NOTES_PATH: &str = "RELEASE_NOTES.md";
 const RELEASE_PREPARATION_COMMIT: &str = "chore(release): prepare next version";
@@ -1263,15 +1265,16 @@ fn package(root: &Path, target: &str, output: &Path) -> Result<(), TaskError> {
     }
     let binary = target_binary(root, target);
     let source_date_epoch = candidate_source_epoch(root)?;
+    let (build_command, build_target) = release_build(target);
     run_status_bounded(
         Command::new("cargo")
             .current_dir(root)
             .args([
-                "build",
+                build_command,
                 "--locked",
                 "--release",
                 "--target",
-                target,
+                build_target.as_str(),
                 "-p",
                 "quirl-cli",
             ])
@@ -1874,6 +1877,17 @@ fn target_platform(target: &str) -> Result<(&'static str, &'static str), TaskErr
 
 fn validate_target(target: &str) -> Result<(), TaskError> {
     target_platform(target).map(|_| ())
+}
+
+/// Linux builds use cargo-zigbuild so the binary links against an old glibc
+/// instead of the one on the build host. The output directory keeps the plain
+/// target name.
+fn release_build(target: &str) -> (&'static str, String) {
+    if target.ends_with("-linux-gnu") {
+        ("zigbuild", format!("{target}.{LINUX_GLIBC}"))
+    } else {
+        ("build", target.to_owned())
+    }
 }
 
 fn target_binary(root: &Path, target: &str) -> PathBuf {
@@ -2670,6 +2684,18 @@ mod tests {
             assert_eq!(&archive[offset..offset + name.len()], name);
             assert_eq!(&archive[offset + 100..offset + 108], mode);
         }
+    }
+
+    #[test]
+    fn linux_releases_link_against_an_old_glibc() {
+        assert_eq!(
+            release_build("x86_64-unknown-linux-gnu"),
+            ("zigbuild", "x86_64-unknown-linux-gnu.2.28".to_owned())
+        );
+        assert_eq!(
+            release_build("aarch64-apple-darwin"),
+            ("build", "aarch64-apple-darwin".to_owned())
+        );
     }
 
     #[test]
