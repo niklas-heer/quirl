@@ -54,6 +54,11 @@ cargo xtask release package --target aarch64-apple-darwin --output target/releas
 cargo xtask release aggregate --input target/release-input --output target/release-aggregate
 ```
 
+Linux packages are built with cargo-zigbuild against glibc 2.28, so they also run
+on older distributions. To package one locally, start the command with
+`mise x zig@0.16.0 github:rust-cross/cargo-zigbuild@0.23.4 --`. The workflow fails
+if the binary needs a newer glibc, and starts it on Debian 12.
+
 Each native workflow job also builds the benchmark harness from the same clean
 candidate and runs the enforcing performance gate against the packaged binary's
 independently calculated SHA-256. macOS jobs first turn off Spotlight indexing:
