@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { createReadStream, statSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { chromium, webkit } from 'playwright';
 import { tracks } from '../lib/pipeline.ts';
 
@@ -10,16 +13,31 @@ const production = 'https://www.quirl.dev';
 const failures = [];
 let server;
 
+// The site is a static export, so serve out/ the way Cloudflare does.
 function serve() {
+  const root = fileURLToPath(new URL('../out/', import.meta.url));
+  const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+    '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2',
+    '.mp4': 'video/mp4', '.webm': 'video/webm' };
+  const isFile = file => statSync(file, { throwIfNoEntry: false })?.isFile();
+  server = createServer((request, response) => {
+    const path = join(root, normalize(decodeURIComponent(new URL(request.url, 'http://localhost').pathname)));
+    const found = [path, path + '.html', join(path, 'index.html')].find(isFile);
+    const file = found ?? join(root, '404.html');
+    const { size } = statSync(file);
+    const headers = { 'Content-Type': types[extname(file)] ?? 'application/octet-stream', 'Accept-Ranges': 'bytes' };
+    // Safari only plays video from servers that answer range requests.
+    const range = found && /^bytes=([0-9]+)-([0-9]*)$/.exec(request.headers.range ?? '');
+    const start = range ? Number(range[1]) : 0;
+    const end = range?.[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+    if (range) headers['Content-Range'] = `bytes ${start}-${end}/${size}`;
+    response.writeHead(found ? range ? 206 : 200 : 404, { ...headers, 'Content-Length': end - start + 1 });
+    if (request.method === 'HEAD') response.end();
+    else createReadStream(file, { start, end }).on('error', () => response.destroy()).pipe(response);
+  });
   return new Promise((resolve, reject) => {
-    server = spawn(process.execPath, [require.resolve('next/dist/bin/next'), 'start', '-H', '127.0.0.1', '-p', '0'],
-      { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, NO_COLOR: '1' } });
-    const timer = setTimeout(() => reject(Error('Next.js took too long to start')), 20000);
-    server.on('exit', () => { clearTimeout(timer); reject(Error('Next.js stopped')); });
-    server.stdout.on('data', data => {
-      const match = /http:\/\/127\.0\.0\.1:[0-9]+/.exec(data.toString());
-      if (match) { clearTimeout(timer); resolve(match[0]); }
-    });
+    server.on('error', reject);
+    server.listen(0, '127.0.0.1', () => resolve('http://127.0.0.1:' + server.address().port));
   });
 }
 
@@ -112,7 +130,7 @@ async function walkthrough(page, touch) {
 }
 
 async function layout(page) {
-  for (const width of [320, 375, 390, 445, 600, 768, 960, 961, 1024, 1280, 1440]) {
+  for (const width of [320, 371, 375, 390, 445, 600, 768, 960, 961, 1001, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     const issues = await page.evaluate(() => [...document.querySelectorAll('body,#try,.pipeline-screen,.pipeline-controls,textarea')]
       .filter(el => el.scrollWidth > el.clientWidth + 1 || (el.tagName === 'TEXTAREA' && el.scrollHeight > el.clientHeight + 1))
@@ -178,4 +196,4 @@ try {
       console.log(engine.name(), live ? 'live' : 'local', 'passed');
     } finally { await browser.close(); }
   }
-} finally { server?.kill(); }
+} finally { server?.close(); }

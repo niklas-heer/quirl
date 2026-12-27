@@ -76,7 +76,7 @@ npm run check
 npm run test:browser
 ```
 
-The browser tests start the production build on a local port. Run
+The browser tests serve the exported site from `out/` on a local port. Run
 `npm run test:browser -- --live` after deploying. Neither run sends counts.
 
 ## Deploying to Cloudflare Workers
