@@ -12,6 +12,9 @@ which versions are published.
 
 ## [Unreleased]
 
+This release also contains the security updates listed under 0.8.1, which was
+prepared but never published.
+
 ### Fixed
 
 - The prebuilt Linux binaries now need glibc 2.28 instead of 2.39. They run on
