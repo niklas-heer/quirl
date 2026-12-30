@@ -1,10 +1,16 @@
-# Quirl 0.9.0
+# Quirl 0.9.1
 
-This release also contains the security updates listed under 0.8.1, which was
-prepared but never published.
+A maintenance release. Quirl's commands, options, and built-in libraries are
+unchanged from 0.9.0.
 
 ### Fixed
 
-- The prebuilt Linux binaries now need glibc 2.28 instead of 2.39. They run on
-  Debian 10, Ubuntu 20.04, RHEL 8 and newer, and no longer print a loader
-  warning on older systems.
+- The query box on the [Quirl website](https://www.quirl.dev) shows the whole
+  query at every page width.
+
+### Security
+
+- minimatch, a development tool dependency of the website, is updated to
+  11.0.31, which fixes
+  [GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr).
+  The `quirl` binary does not contain it.
