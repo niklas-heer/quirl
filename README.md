@@ -1,9 +1,7 @@
 <div align="center">
-  <img src="assets/logo.png" alt="Quirl logo" width="128" height="128">
+  <img src="assets/header.png" alt="Quirl: a well-stirred shell. Three ribbons for shell text, tables, and scripts swirl into one." width="900">
 
   # Quirl
-
-  **A well-stirred shell.**
 
   Your Bash and Zsh habits, Zsh-grade completion, Nushell-style typed data,
   and one sandboxed Lua SDK, folded into a single fast Rust binary.

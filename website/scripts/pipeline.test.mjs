@@ -53,13 +53,13 @@ function expected(expression) {
 }
 
 test('the released CLI agrees at every latency boundary and on each grouping and calculation', {
-  skip: !process.env.QUIRL_BIN && 'Set QUIRL_BIN to the 0.9.0 binary for a live comparison.',
+  skip: !process.env.QUIRL_BIN && 'Set QUIRL_BIN to the 0.9.2 binary for a live comparison.',
 }, () => {
   const binary = resolve(process.env.QUIRL_BIN);
   const cwd = mkdtempSync(join(process.cwd(), 'node_modules', 'quirl-examples-'));
   const invoke = args => execFileSync(binary, args, { cwd, encoding: 'utf8', timeout: 5000, maxBuffer: 65536 });
   try {
-    assert.equal(invoke(['--version']).trim(), 'quirl 0.9.0');
+    assert.equal(invoke(['--version']).trim(), 'quirl 0.9.2');
     writeFileSync(join(cwd, 'services.json'), JSON.stringify(services));
     const filters = ['', ...[0, 17, 18, 50, 53, 54, 72, 73, 80, 90, 91, 999].map(ms => ' | where latency > ' + ms)];
     const cases = ['status', 'region'].map(field => source + ' | group-by ' + field);
@@ -74,7 +74,7 @@ test('the released CLI agrees at every latency boundary and on each grouping and
       const value = actual.kind === 'stream' ? actual.items.map(unwrap) : unwrap(actual.value);
       assert.deepEqual(value, expected(expression), expression);
     }
-    console.log(cases.length, 'pipelines matched Quirl 0.9.0');
+    console.log(cases.length, 'pipelines matched Quirl 0.9.2');
   } finally {
     rmSync(cwd, { force: true, recursive: true });
   }
