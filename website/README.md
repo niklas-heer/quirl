@@ -2,7 +2,7 @@
 
 The Quirl landing page and complete documentation site are built with Next.js
 and [Fumadocs](https://www.fumadocs.dev/). Public copy describes the supported
-0.9.0 release while keeping untagged source work, historical evidence, and
+0.9.2 release while keeping untagged source work, historical evidence, and
 future product direction clearly separated. The documentation mirror is
 designed for frequent updates.
 
@@ -66,7 +66,7 @@ few pipelines over this sample. It cannot run commands or read files.
 The raw JSON is available under the table.
 
 Use Node 24 or later. From the website directory, run the following after
-`npm ci`. Set `QUIRL_BIN` to an installed Quirl 0.9.0 binary to compare the
+`npm ci`. Set `QUIRL_BIN` to an installed Quirl 0.9.2 binary to compare the
 examples with the release. Without that variable the comparison skips.
 
 ```sh

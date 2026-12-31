@@ -67,7 +67,7 @@ export default function OpenGraphImage() {
             padding: '7px 11px',
           }}
         >
-          v0.9.0
+          v0.9.2
         </span>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', maxWidth: 850 }}>
